@@ -72,6 +72,8 @@ dialog{border:1px solid #002060;border-radius:10px;max-width:92vw;max-height:85v
 #slicer header button{background:#000;color:#ffa500;border-color:#ffa500}
 #slist button:not(.off){background:#000;color:#ffa500;border-color:#000}
 #slist button.vide:not(.off){color:#9a7a3a}
+.bilan.hebdo th:first-child,.bilan.hebdo td:first-child{position:sticky;left:0;z-index:1}
+.bilan.hebdo tbody td:first-child{background:#fff}
 </style></head><body>
 <div id="top"><header><div class="titre"><h1>Bilan TOP5 Yas Comores</h1><nav><button id="p1" class="on" aria-current="page">Rapport d'activité</button><button id="p3">BILAN</button></nav></div><div>
 <button id="dl" disabled>Télécharger les tableaux</button>
@@ -201,6 +203,12 @@ function renderCats(shown,parMois){
   const d=el("div",null,"scroll");d.append(table);const titre=el("h2","COMPARAISON GLOBALE");titre.style.justifyContent="center";table.dataset.titre=titre.textContent;card.append(titre,d);cards.push(card)}
  if(!parMois){const h=el("h2","ANALYSE TOP 5","wide");h.style.cssText="font-size:15px;text-align:center;margin:0;background:none";
   cards[0].querySelector("table").dataset.titre=h.textContent;cards.unshift(h)}
+ if(parMois){
+  const titre=(texte,table)=>{const h=el("h2",texte,"wide");h.style.cssText="font-size:15px;text-align:center;margin:0;background:none";table.dataset.titre=texte;return h};
+  const sem=[...new Set(shown.map(r=>r.sem))].sort(),unAnSem=new Set(sem.filter(x=>x!="Sans date").map(x=>x.slice(0,4))).size<2;
+  const hebdo=cats.map(cat=>tableMois(cat,shown.filter(r=>key(r.cat)==key(cat)),sem,unAnSem,"sem"));
+  cards.unshift(titre("MENSUEL",cards[0].querySelector("table")));
+  cards.push(titre("HEBDOMADAIRE",hebdo[0].querySelector("table")),...hebdo)}
  const graphes=cards.map(c=>c.graphe).filter(Boolean),rang=el("div",null,"graphes wide");rang.append(...graphes);
  $("tables").replaceChildren(...(graphes.length?[rang]:[]),...(cards.length?cards:[el("div","Aucune demande.","box")]))}
 function detail(type,groupes){
@@ -209,17 +217,18 @@ function detail(type,groupes){
   const t=el("table"),th=t.createTHead().insertRow();["Référence","Début","MOIS (feuille)","Campagne","Sous-Catégorie"].forEach(x=>th.append(el("th",x)));
   const tb=t.createTBody();list.forEach(r=>tb.insertRow().append(...[r.ref,r.date,r.moisF,r.camp,r.sub].map(v=>el("td",v))));corps.append(t)}
  const f=el("button","Fermer");f.onclick=()=>d.close();d.replaceChildren(el("h2",type),f,corps);d.showModal()}
-function tableMois(cat,list,mois,unAn){
+function tableMois(cat,list,mois,unAn,champ="mois"){
+ const hebdo=champ=="sem";
  const types=new Map,tot={};
- list.forEach(r=>{const k=key(r.type),t=types.get(k)||{name:norm(r.type),n:0,m:{}};t.n++;t.m[r.mois]=(t.m[r.mois]||0)+1;types.set(k,t);tot[r.mois]=(tot[r.mois]||0)+1});
+ list.forEach(r=>{const k=key(r.type),t=types.get(k)||{name:norm(r.type),n:0,m:{}};t.n++;t.m[r[champ]]=(t.m[r[champ]]||0)+1;types.set(k,t);tot[r[champ]]=(tot[r[champ]]||0)+1});
  const top=[...types.values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,"fr")).slice(0,5);
- const card=el("section",null,"box wide"),table=el("table",null,"bilan"),th=table.createTHead().insertRow();
- th.append(el("th",[cat,...[...sel.camp].map(v=>label("camp",v))].join(" ")),...mois.map(m=>el("th",unAn&&m!="Sans date"?MOIS[+m.slice(5)-1]:label("mois",m))),el("th","Total","an"));
+ const card=el("section",null,"box wide"),table=el("table",null,hebdo?"bilan hebdo":"bilan"),th=table.createTHead().insertRow();
+ th.append(el("th",[cat,...[...sel.camp].map(v=>label("camp",v))].join(" ")),...mois.map(m=>el("th",m=="Sans date"?m:hebdo?(unAn?m.slice(5):label("sem",m)):unAn?MOIS[+m.slice(5)-1]:label("mois",m))),el("th","Total","an"));
  const line=(tr,name,m,n)=>tr.append(el("td",name),...mois.map(k=>el("td",m[k]?nf(m[k]):"")),el("td",nf(n),"an"));
  const tb=table.createTBody();top.forEach(x=>line(tb.insertRow(),x.name,x.m,x.n));
  line(table.createTFoot().insertRow(),"Total général",tot,list.length);
  const d=el("div",null,"scroll");d.append(table);card.append(d);
- if(top.length){const ans=[...new Set(mois.filter(m=>m!="Sans date").map(m=>m.slice(0,4)))].join("-");
+ if(top.length&&!hebdo){const ans=[...new Set(mois.filter(m=>m!="Sans date").map(m=>m.slice(0,4)))].join("-");
   card.graphe=(camembert(["TOP"+top.length,cat.toLocaleUpperCase("fr"),...[...sel.camp].map(v=>label("camp",v)),ans].join(" "),top))}
  return card}
 const COULEURS=["#f5f000","#002060","#a5a5a5","#ffc000","#5b9bd5"],OMBRES=["#8a8700","#00102f","#6b6b6b","#a87e00","#35678f"];
@@ -328,17 +337,22 @@ async function download(){
  const graphes=[...document.querySelectorAll("#tables figure.graphe")].map(f=>({...f.donnees,ligne:0}));
  for(const g of graphes){ws.addRow([]);g.ligne=ws.rowCount;for(let n=0;n<23;n++)ws.addRow([]).height=15}
  let suivant=0;
- for(const t of tables){ws.addRow([]);if(t.dataset.titre)ws.addRow([t.dataset.titre]).font={bold:true,size:12};
-  if(graphes.length&&t.tBodies[0].rows.length){const g=graphes[suivant++];g.debut=ws.rowCount+2;g.col=ws.getColumn(t.rows[0].cells.length).letter}
+ let hs=null;
+ for(const t of tables){const hebdo=t.classList.contains("hebdo");
+  if(hebdo&&!hs){hs=wb.addWorksheet("Hebdomadaire",{pageSetup:{paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0}});
+   hs.addRow([nom]).font={bold:true,size:14};hs.addRow([ws.getCell("A2").value])}
+  const f=hebdo?hs:ws;f.addRow([]);if(t.dataset.titre)f.addRow([t.dataset.titre]).font={bold:true,size:12};
+  if(!hebdo&&graphes.length&&t.tBodies[0].rows.length){const g=graphes[suivant++];g.debut=ws.rowCount+2;g.col=ws.getColumn(t.rows[0].cells.length).letter}
   for(const tr of t.rows){const vals=[...tr.cells].map((c,i)=>{const v=c.textContent;if(!i||tr.parentNode.tagName=="THEAD")return v;if(v=="")return null;
      const n=Number(v.replace(/[\s%]/g,"").replace(",","."));return isNaN(n)?v:v.includes("%")?n/100:n});
-   const row=ws.addRow(vals),fort=tr.parentNode.tagName!="TBODY";
+   const row=f.addRow(vals),fort=tr.parentNode.tagName!="TBODY";
    [...tr.cells].forEach((c,i)=>{const tend=c.classList.contains("tend"),tete=tr.parentNode.tagName=="THEAD",x=row.getCell(i+1),an=c.classList.contains("an")||(!fort&&!tend&&!t.classList.contains("camp")&&c.textContent.includes("%"));
     x.border={top:bord,left:bord,bottom:bord,right:bord};x.alignment={horizontal:i?"center":"left"};
     if(c.textContent.includes("%")&&!tete)x.numFmt=tend?"0%":"0.0%";
     if(tend&&!tete){}
     else if(an){x.fill=fill("FFFFC000");x.font={bold:true,color:{argb:"FF002060"}}}
     else if(fort){x.fill=fill("FF002060");x.font={bold:true,color:{argb:"FFFFC000"}}}})}}
+ if(hs)hs.columns.forEach((c,i)=>c.width=i?9:55);
  ws.columns.forEach((c,i)=>c.width=i?14:55);if(page==1)ws.getColumn(4).width=44;
  const a=document.createElement("a"),url=URL.createObjectURL(new Blob([await ajouterGraphes(await wb.xlsx.writeBuffer(),nom,graphes)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
  a.href=url;a.download=(page==3?"BILAN":"Rapport_activite")+"_"+new Date().toLocaleDateString("fr-CA")+".xlsx";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
