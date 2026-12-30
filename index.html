@@ -227,6 +227,7 @@ const POLICE='"Franklin Gothic Medium","Libre Franklin","Segoe UI",Arial,sans-se
 const mesure=document.createElement("canvas").getContext("2d");
 function camembert(titre,parts){
  const fig=el("figure",null,"box graphe"),cap=el("figcaption",titre),zone=el("div");cap.style.fontFamily=POLICE;fig.append(cap,zone);
+ fig.donnees={titre,parts};
  let large=0;
  new ResizeObserver(()=>{const W=Math.floor(zone.clientWidth);if(!W||W==large)return;large=W;
   cap.style.fontSize=Math.max(12,Math.min(16,W/28))+"px";dessine(zone,W,titre,parts)}).observe(zone);
@@ -282,15 +283,53 @@ async function fetchSheet(){if(busy)return;busy=true;if(!rows.length)say("Charge
  catch(e){say(rows.length?"Échec de la synchronisation à "+heure()+". Les données précédentes restent affichées.":"Connexion à Google Sheets impossible. Ouvrez ce fichier directement dans Chrome ou Edge, vérifiez la connexion internet, puis cliquez sur « Actualiser ».",true)}
  finally{busy=false}}
 const XL="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js";
-const loadXL=()=>window.ExcelJS?Promise.resolve():new Promise((ok,ko)=>{const x=document.createElement("script");x.src=XL;x.onload=ok;x.onerror=()=>{x.remove();ko()};document.head.append(x)});
+const ZIP="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
+const loadXL=()=>loadScript("ExcelJS",XL);
+const loadScript=(nom,src)=>window[nom]?Promise.resolve():new Promise((ok,ko)=>{const x=document.createElement("script");x.src=src;x.onload=ok;x.onerror=()=>{x.remove();ko()};document.head.append(x)});
+/* ExcelJS ne sait pas créer de graphiques : on les ajoute au fichier en XML */
+async function ajouterGraphes(buffer,feuille,graphes){
+ if(!graphes.length)return buffer;
+ const zip=await JSZip.loadAsync(buffer),esc=v=>String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+ const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',A="http://schemas.openxmlformats.org/drawingml/2006/main",R="http://schemas.openxmlformats.org/officeDocument/2006/relationships",REL="http://schemas.openxmlformats.org/package/2006/relationships",C="http://schemas.openxmlformats.org/drawingml/2006/chart";
+ const uni=c=>`<a:solidFill><a:srgbClr val="${c}"/></a:solidFill>`;
+ const texte=(taille,gras)=>`<a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${taille}" b="${gras}"><a:latin typeface="Franklin Gothic Medium"/></a:defRPr></a:pPr><a:endParaRPr lang="fr-FR"/></a:p>`;
+ const ref="'"+feuille.replace(/'/g,"''")+"'!";
+ const graphique=g=>{const n=g.parts.length,fin=g.debut+n-1,pts=f=>`<c:ptCount val="${n}"/>`+g.parts.map((x,i)=>`<c:pt idx="${i}"><c:v>${esc(f(x))}</c:v></c:pt>`).join("");
+  return X+`<c:chartSpace xmlns:c="${C}" xmlns:a="${A}" xmlns:r="${R}"><c:roundedCorners val="0"/><c:chart>`+
+  `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1400" b="1"/></a:pPr><a:r><a:rPr lang="fr-FR" sz="1400" b="1"/><a:t>${esc(g.titre)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>`+
+  `<c:autoTitleDeleted val="0"/><c:view3D><c:rotX val="35"/><c:rotY val="0"/><c:rAngAx val="0"/><c:perspective val="20"/></c:view3D><c:plotArea><c:layout/><c:pie3DChart><c:varyColors val="1"/><c:ser><c:idx val="0"/><c:order val="0"/>`+
+  g.parts.map((x,i)=>`<c:dPt><c:idx val="${i}"/><c:bubble3D val="0"/><c:spPr>${uni(COULEURS[i].slice(1))}</c:spPr></c:dPt>`).join("")+
+  `<c:dLbls><c:spPr>${uni("FFFFFF")}<a:ln w="9525">${uni("BFBFBF")}</a:ln></c:spPr><c:txPr>${texte(900,0)}</c:txPr><c:dLblPos val="bestFit"/><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="1"/><c:showSerName val="0"/><c:showPercent val="1"/><c:showBubbleSize val="0"/><c:separator>; </c:separator><c:showLeaderLines val="1"/></c:dLbls>`+
+  `<c:cat><c:strRef><c:f>${esc(ref)}$A$${g.debut}:$A$${fin}</c:f><c:strCache>${pts(x=>x.name)}</c:strCache></c:strRef></c:cat>`+
+  `<c:val><c:numRef><c:f>${esc(ref)}$${g.col}$${g.debut}:$${g.col}$${fin}</c:f><c:numCache><c:formatCode>General</c:formatCode>${pts(x=>x.n)}</c:numCache></c:numRef></c:val></c:ser></c:pie3DChart></c:plotArea><c:plotVisOnly val="1"/></c:chart></c:chartSpace>`};
+ let ancres="",liens="",types="";
+ graphes.forEach((g,i)=>{const n=i+1;zip.file(`xl/charts/chart${n}.xml`,graphique(g));
+  ancres+=`<xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${g.ligne}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="${860*9525}" cy="${440*9525}"/><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${n+1}" name="Graphique ${n}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${C}"><c:chart xmlns:c="${C}" r:id="rId${n}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:oneCellAnchor>`;
+  liens+=`<Relationship Id="rId${n}" Type="${R}/chart" Target="../charts/chart${n}.xml"/>`;
+  types+=`<Override PartName="/xl/charts/chart${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`});
+ zip.file("xl/drawings/drawing1.xml",X+`<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="${A}" xmlns:r="${R}">${ancres}</xdr:wsDr>`);
+ zip.file("xl/drawings/_rels/drawing1.xml.rels",X+`<Relationships xmlns="${REL}">${liens}</Relationships>`);
+ types+='<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>';
+ const modifier=async(f,fn)=>zip.file(f,fn(await zip.file(f).async("string")));
+ await modifier("[Content_Types].xml",t=>t.replace("</Types>",types+"</Types>"));
+ const rels="xl/worksheets/_rels/sheet1.xml.rels",lien=`<Relationship Id="rIdGraphes" Type="${R}/drawing" Target="../drawings/drawing1.xml"/>`;
+ if(zip.file(rels))await modifier(rels,t=>t.replace("</Relationships>",lien+"</Relationships>"));
+ else zip.file(rels,X+`<Relationships xmlns="${REL}">${lien}</Relationships>`);
+ await modifier("xl/worksheets/sheet1.xml",t=>t.replace(/(<tableParts|<extLst|<\/worksheet>)/,`<drawing xmlns:r="${R}" r:id="rIdGraphes"/>$1`));
+ return zip.generateAsync({type:"arraybuffer",compression:"DEFLATE"})}
 async function download(){
  const nom=page==3?"BILAN":"Rapport d'activité",tables=[...document.querySelectorAll("#tables table")];
- try{await loadXL()}catch(e){return say("Téléchargement impossible : une connexion internet est nécessaire.",true)}
- const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet(nom),fill=c=>({type:"pattern",pattern:"solid",fgColor:{argb:c}}),bord={style:"thin",color:{argb:"FF7B869C"}};
+ try{await loadXL();if(page==3)await loadScript("JSZip",ZIP)}catch(e){return say("Téléchargement impossible : une connexion internet est nécessaire.",true)}
+ const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet(nom,{pageSetup:{paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0}}),fill=c=>({type:"pattern",pattern:"solid",fgColor:{argb:c}}),bord={style:"thin",color:{argb:"FF7B869C"}};
  const filtres=[...document.querySelectorAll("#filters label")].map(l=>l.firstChild.textContent+" : "+l.querySelector("select").selectedOptions[0].text);
  const sc=[...sel.subk].map(k=>[...document.querySelectorAll("#slist button")].find(b=>b.dataset.sub==k)?.textContent||k);
  ws.addRow([nom]).font={bold:true,size:14};ws.addRow([filtres.join(" | ")+" | Sous-Catégorie : "+(sc.join(", ")||"Toutes")]);
+ /* emplacement des graphiques, au-dessus des tableaux */
+ const graphes=[...document.querySelectorAll("#tables figure.graphe")].map(f=>({...f.donnees,ligne:0}));
+ for(const g of graphes){ws.addRow([]);g.ligne=ws.rowCount;for(let n=0;n<23;n++)ws.addRow([]).height=15}
+ let suivant=0;
  for(const t of tables){ws.addRow([]);if(t.dataset.titre)ws.addRow([t.dataset.titre]).font={bold:true,size:12};
+  if(graphes.length&&t.tBodies[0].rows.length){const g=graphes[suivant++];g.debut=ws.rowCount+2;g.col=ws.getColumn(t.rows[0].cells.length).letter}
   for(const tr of t.rows){const vals=[...tr.cells].map((c,i)=>{const v=c.textContent;if(!i||tr.parentNode.tagName=="THEAD")return v;if(v=="")return null;
      const n=Number(v.replace(/[\s%]/g,"").replace(",","."));return isNaN(n)?v:v.includes("%")?n/100:n});
    const row=ws.addRow(vals),fort=tr.parentNode.tagName!="TBODY";
@@ -301,7 +340,7 @@ async function download(){
     else if(an){x.fill=fill("FFFFC000");x.font={bold:true,color:{argb:"FF002060"}}}
     else if(fort){x.fill=fill("FF002060");x.font={bold:true,color:{argb:"FFFFC000"}}}})}}
  ws.columns.forEach((c,i)=>c.width=i?14:55);if(page==1)ws.getColumn(4).width=44;
- const a=document.createElement("a"),url=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+ const a=document.createElement("a"),url=URL.createObjectURL(new Blob([await ajouterGraphes(await wb.xlsx.writeBuffer(),nom,graphes)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
  a.href=url;a.download=(page==3?"BILAN":"Rapport_activite")+"_"+new Date().toLocaleDateString("fr-CA")+".xlsx";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 $("dl").onclick=download;
 new ResizeObserver(()=>document.documentElement.style.setProperty("--top",$("top").offsetHeight+"px")).observe($("top"));
