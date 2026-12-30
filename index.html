@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bilan TOP5 Yas Comores</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px system-ui,Segoe UI,Arial,sans-serif;background:#f4f6f3;color:#1d2a1b}
+header{background:#4e8b31;color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+h1{font-size:19px;margin:0}main{padding:0 20px 16px}
+#top{position:sticky;top:0;z-index:10;background:#f4f6f3}.bar{padding:10px 20px 0}.bar nav{margin-bottom:8px}.bar #status{margin-bottom:8px}
+button,.file{font:inherit;border:1px solid #b9cdb0;background:#fff;color:#1d2a1b;border-radius:16px;padding:4px 12px;cursor:pointer}
+button.on{background:#4e8b31;border-color:#4e8b31;color:#fff}
+.box{background:#fff;border:1px solid #dbe5d5;border-radius:10px;padding:12px 14px;margin-bottom:14px}
+#filters{background:#8e2a55;border-color:#8e2a55;display:flex;flex-wrap:wrap;gap:12px 24px;padding:11px 16px}
+#filters[hidden]{display:none}
+#filters label{display:flex;align-items:center;gap:10px;color:#f4c6da;font-weight:700;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+select{font:400 14px system-ui,Segoe UI,Arial,sans-serif;color:#1d2a1b;background:#fff;border:2px solid #fff;border-radius:9px;padding:6px 8px;min-width:150px}
+select:focus{outline:none;border-color:#f4a9c8}
+nav{display:flex;gap:6px;margin-bottom:12px}
+#status{margin-bottom:12px}.err{color:#a32020}
+#tables{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px;align-items:start}
+.box h2{font-size:15px;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%}
+th,td{padding:5px 8px;border-bottom:1px solid #e3ebde;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{background:#6aa84f;color:#fff}tbody tr:nth-child(even){background:#eef5e9}
+tfoot td,.tot{font-weight:700}
+.wide{grid-column:1/-1;background:#fff}
+table.bilan{font-size:13px}
+.bilan th,.bilan td{border:1px solid #7b869c;padding:3px 7px;text-align:center}
+.bilan th:first-child,.bilan td:first-child{text-align:left;min-width:300px}
+.bilan thead th,.bilan tfoot td{background:#002060;color:#ffc000;font-weight:700}
+.bilan tbody tr:nth-child(even){background:#fff}
+.bilan .an{background:#ffc000;color:#002060;font-weight:700}
+.bilan.cat th:first-child,.bilan.cat td:first-child{min-width:0}
+.bilan.cat th:nth-child(n+2){width:170px}
+#layout{display:flex;gap:14px;align-items:flex-start}#tables{flex:1;min-width:0}
+#slicer{width:210px;flex:none;position:sticky;top:var(--top,0px);background:#fff;border:1px solid #dbe5d5}
+#slicer[hidden]{display:none}
+#slicer header{background:#375623;color:#ffc000;padding:8px 10px;font-weight:700}
+#slicer header button{font-size:12px;padding:2px 8px}
+#slist{display:flex;flex-direction:column;gap:3px;padding:6px;max-height:calc(100vh - var(--top,0px) - 56px);overflow:auto}
+#slist button{flex:none;text-align:left;border-radius:4px;border-color:#d9d900;background:#ff0;color:#1d2a1b;padding:3px 8px}
+#slist button.off{background:#fff;border-color:#c9c9c9}
+#slist button.vide{color:#8a8a8a}
+@media(max-width:700px),(max-height:500px){#top{position:static}}
+@media(max-width:700px){#layout{flex-direction:column;align-items:stretch}#slicer{width:auto;position:static}#slist{max-height:220px}}
+.titre{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}.titre nav{margin:0}
+.titre nav button{border-color:#fff}.titre nav button.on{background:#002060;border-color:#002060}
+#status:empty{display:none}
+.bilan.cat tfoot td.tend{background:#fff;color:#1d2a1b}
+.bilan.cat td.tend{border-left-color:#002060}
+button.voir{border:0;background:none;padding:0;text-decoration:underline;border-radius:0}
+dialog{border:1px solid #002060;border-radius:10px;max-width:92vw;max-height:85vh;overflow:auto}dialog h2{font-size:15px}
+.graphes.wide{background:none}
+.graphes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.graphe{margin:0 0 14px;padding:10px 6px;min-width:0;display:flex;flex-direction:column}.graphe>div{flex:1;display:flex;flex-direction:column;justify-content:center}
+.graphe figcaption{font-weight:700;text-align:center;margin-bottom:6px;line-height:1.3;min-height:2.6em}
+@media(max-width:1000px){.graphes{grid-template-columns:minmax(0,1fr)}}
+.graphe svg{display:block;width:100%;height:auto}
+.graphe ul{list-style:none;padding:0;margin:8px 0 0;font-size:12px}
+.graphe li{display:flex;gap:7px;align-items:baseline;padding:2px 0}.graphe li i{width:10px;height:10px;flex:none;border:1px solid #777}
+.graphe li span{flex:1;min-width:0}.graphe li b{white-space:nowrap}
+.bilan.camp th:first-child,.bilan.camp td:first-child{text-align:center;width:16%}
+.bilan.camp td:first-child{font-weight:700}
+.bilan.cat.camp th:nth-child(n+2){width:12%}.bilan.cat.camp th.tend{width:auto}
+#top>header{background:#000;color:#ffa500}
+#top>header button,#top>header .titre nav button{background:#000;color:#ffa500;border-color:#ffa500}
+#top>header .titre nav button.on{background:#ffa500;color:#000;border-color:#ffa500}
+#filters{background:#1c1c1c;border-color:#1c1c1c}
+#filters label{color:#ffa500}
+#filters select{border-color:#ffa500}
+#slicer header{background:#000;color:#ffa500}
+#slicer header button{background:#000;color:#ffa500;border-color:#ffa500}
+#slist button:not(.off){background:#000;color:#ffa500;border-color:#000}
+#slist button.vide:not(.off){color:#9a7a3a}
+</style></head><body>
+<div id="top"><header><div class="titre"><h1>Bilan TOP5 Yas Comores</h1><nav><button id="p1" class="on" aria-current="page">Rapport d'activité</button><button id="p3">BILAN</button></nav></div><div>
+<button id="dl" disabled>Télécharger les tableaux</button>
+<button id="reload">Actualiser</button></div></header>
+<div class="bar"><div id="status" role="status"></div><div class="box" id="filters" hidden></div></div></div>
+<main><div id="layout"><aside id="slicer" aria-label="Sous-Catégorie" hidden></aside><div id="tables"></div></div></main>
+<dialog id="detail"></dialog>
+<script>
+const URL_CSV="https://docs.google.com/spreadsheets/d/e/2PACX-1vQAy1BaB4wveXWIAxCHogL_1nE2dElCYCJZL9G6KiemU9IIuJUATkjPX6eWmedE2bkc0JBW7fb67Ryn/pub?gid=0&single=true&output=csv";
+const MOIS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+const DIMS=[["an","Année"],["mois","Mois"],["sem","Semaine"],["jour","Date"],["camp","Campagne"]];
+let page=1;
+let rows=[],busy=false,maj="";const vide=()=>({an:new Set,mois:new Set,sem:new Set,jour:new Set,cat:new Set,camp:new Set,subk:new Set});
+const sels={1:vide(),3:vide()};let sel=sels[1];
+const $=id=>document.getElementById(id);
+const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
+const nf=n=>n.toLocaleString("fr-FR");
+function parseCSV(t){t=t.replace(/^\uFEFF/,"");const first=t.slice(0,t.indexOf("\n"));const d=first.split(";").length>first.split(",").length?";":",";
+ const out=[];let r=[],c="",q=false;
+ for(let i=0;i<t.length;i++){const ch=t[i];
+  if(q){if(ch=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=ch}
+  else if(ch=='"'&&c=="")q=true;else if(ch==d){r.push(c);c=""}
+  else if(ch=="\n"){r.push(c);out.push(r);r=[];c=""}else if(ch!="\r")c+=ch}
+ if(c!==""||r.length){r.push(c);out.push(r)}return out}
+function parseDate(s){let m=/^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s),y,mo,d;
+ if(m){d=+m[1];mo=+m[2];y=+m[3]}else{m=/^\s*(\d{4})-(\d\d)-(\d\d)/.exec(s);if(!m)return null;y=+m[1];mo=+m[2];d=+m[3]}
+ const x=new Date(Date.UTC(y,mo-1,d));return x.getUTCMonth()==mo-1?x:null}
+function isoWeek(d){const x=new Date(d);x.setUTCDate(x.getUTCDate()+4-(x.getUTCDay()||7));const y=x.getUTCFullYear();
+ return [y,Math.ceil(((x-Date.UTC(y,0,1))/864e5+1)/7)]}
+const pad=n=>String(n).padStart(2,"0");
+function load(text){
+ const data=parseCSV(text);const head=(data.shift()||[]).map(h=>h.trim().toLowerCase());
+ const col=n=>head.indexOf(n.toLowerCase());
+ const need=["CAMPAGNES","Type","Catégorie","Début","Sous-Catégorie"],miss=need.filter(n=>col(n)<0);
+ if(miss.length)return say("Colonnes introuvables : "+miss.join(", ")+". Vérifiez que l'onglet publié dans Google Sheets est bien celui des données.",true);
+ const [ic,it,ik,id,is]=need.map(col),iref=col("Référence"),im=col("MOIS");
+ rows=data.filter(r=>r.some(v=>v.trim())).map(r=>{const d=parseDate(r[id]||"");const o={camp:(r[ic]||"").replace(/\s+/g," ").trim().toLocaleUpperCase("fr")||"(VIDE)",type:(r[it]||"").trim()||"(vide)",cat:(r[ik]||"").trim()||"(vide)",sub:(r[is]||"").trim()||"(vide)",an:"Sans date",mois:"Sans date",sem:"Sans date",jour:"Sans date"};
+  o.ref=(r[iref]||"").trim();o.date=(r[id]||"").trim();o.moisF=(r[im]||"").trim();
+  o.subk=key(o.sub);o.grp=["fibre gp","fibre pro"].includes(o.subk)?"fibre gp&pro":o.subk;
+  if(d){const [wy,w]=isoWeek(d);o.an=String(d.getUTCFullYear());o.mois=d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1);o.sem=wy+"-S"+pad(w);o.jour=d.toISOString().slice(0,10)}return o});
+ render();return true}
+function say(msg,err){$("status").textContent=msg;$("status").className=err?"err":""}
+const EXTRA=["dagonet","fibre gp&pro","mvola hasontsi","ubiquiti b2b","ubiquiti gp"];
+const match=(r,keys)=>keys.every(k=>!sel[k].size||sel[k].has(k=="subk"?r.grp:r[k])||(k=="camp"&&sel.camp.has("sub:"+r.grp)));
+function label(k,v){if(k=="camp"&&v.startsWith("sub:"))return v.slice(4).toLocaleUpperCase("fr");
+ if(v=="Sans date"||k=="an"||k=="cat"||k=="camp")return v;
+ if(k=="mois")return MOIS[+v.slice(5)-1]+" "+v.slice(0,4);
+ if(k=="sem")return v.slice(5)+" ("+v.slice(0,4)+")";
+ return v.slice(8)+"/"+v.slice(5,7)+"/"+v.slice(0,4)}
+function render(){
+ const upstream={an:[],mois:["an"],sem:["an","mois"],jour:["an","mois","sem"],cat:[],camp:[]};
+ const box=$("filters");box.hidden=false;box.replaceChildren();
+ const keys=["an","mois","sem","jour","camp","subk"];
+ for(const [k,name] of DIMS){
+  if(!keys.includes(k))continue;
+  const opts=[...new Set(rows.filter(r=>match(r,upstream[k])).map(r=>r[k]))].sort((a,b)=>a.localeCompare(b,"fr"));
+  if(k=="camp")opts.push(...EXTRA.filter(x=>rows.some(r=>r.grp==x)).map(x=>"sub:"+x));
+  sel[k].forEach(v=>{if(!opts.includes(v))sel[k].delete(v)});
+  const wrap=el("label",name),list=el("select");list.id="f-"+k;
+  list.append(new Option(k=="mois"?"Tous":"Toutes",""),...opts.map(v=>new Option(label(k,v),v)));
+  list.value=[...sel[k]][0]||"";
+  list.onchange=()=>{sel[k].clear();if(list.value)sel[k].add(list.value);render();$("f-"+k).focus()};
+  wrap.append(list);box.append(wrap)}
+ const shown=rows.filter(r=>match(r,keys));
+ renderSlicer();
+ const months=[...new Set(shown.map(r=>r.mois))].sort();
+ say("");
+ renderCats(shown,page==3);$("dl").disabled=false}
+const norm=v=>v.replace(/(\p{L})\?(\p{L})/gu,"$1'$2").replace(/[’]/g,"'").trim(),key=v=>norm(v).toLocaleLowerCase("fr");
+function renderSlicer(){
+ const box=$("slicer"),top=$("slist")?.scrollTop||0,focus=document.activeElement?.dataset?.sub;box.hidden=false;
+ const sk=r=>r.grp,names=new Map;rows.forEach(r=>{const k=sk(r);if(!names.has(k))names.set(k,k=="fibre gp&pro"?"FIBRE GP&PRO":norm(r.sub))});
+ const dispo=new Set(rows.filter(r=>match(r,["an","mois","sem","jour","camp"])).map(sk));
+ const head=el("header"),clear=el("button","Effacer");clear.disabled=!sel.subk.size;clear.onclick=()=>{sel.subk.clear();render()};
+ head.style.cssText="display:flex;justify-content:space-between;align-items:center";head.append(el("span","Sous-Catégorie"),clear);
+ const list=el("div");list.id="slist";
+ [...names].filter(([k])=>dispo.has(k)||sel.subk.has(k)).sort((a,b)=>a[1].localeCompare(b[1],"fr")).forEach(([k,name])=>{
+  const on=!sel.subk.size||sel.subk.has(k),b=el("button",name,(on?"":"off")+(dispo.has(k)?"":" vide"));b.dataset.sub=k;
+  b.setAttribute("aria-pressed",sel.subk.has(k));b.onclick=()=>{sel.subk.has(k)?sel.subk.delete(k):sel.subk.add(k);render()};list.append(b)});
+ box.replaceChildren(head,list);list.scrollTop=top;
+ if(focus!=null)[...list.children].find(b=>b.dataset.sub==focus)?.focus({preventScroll:true})}
+function renderCats(shown,parMois){
+ const mois=[...new Set(shown.map(r=>r.mois))].sort(),unAn=new Set(mois.filter(m=>m!="Sans date").map(m=>m.slice(0,4))).size<2;
+ const base=rows.filter(r=>match(r,["camp","subk"])&&r.mois!="Sans date");
+ const actuel=sel.sem.size||sel.jour.size?"":[...sel.mois][0]||base.filter(r=>match(r,["an"])).reduce((m,r)=>r.mois>m?r.mois:m,"");
+ let avant="";if(actuel&&actuel!="Sans date"){const d=new Date(Date.UTC(+actuel.slice(0,4),+actuel.slice(5)-2,1));avant=d.toISOString().slice(0,7)}
+ const comparable=rows.some(r=>r.mois==avant),nomMois=v=>v.slice(0,4)==actuel.slice(0,4)?MOIS[+v.slice(5)-1]:label("mois",v);
+ const cats=["Informations et assistance","Réclamation","Requête / Modification de service"];
+ const cards=cats.map(cat=>{
+  if(parMois)return tableMois(cat,shown.filter(r=>key(r.cat)==key(cat)),mois,unAn);
+  const list=shown.filter(r=>key(r.cat)==key(cat)),types=new Map;
+  list.forEach(r=>{const k=key(r.type),t=types.get(k)||{name:norm(r.type),n:0};t.n++;types.set(k,t)});
+  const top=[...types.values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,"fr")).slice(0,5);
+  const duCat=base.filter(r=>key(r.cat)==key(cat));
+  const tendance=type=>{if(!comparable)return "—";
+   const nb=m=>duCat.filter(r=>r.mois==m&&(type==null||key(r.type)==type)).length,a=nb(actuel),b=nb(avant);
+   if(!a&&!b)return "—";const v=b?(a-b)/b:1;return v.toLocaleString("fr-FR",{style:"percent",maximumFractionDigits:0})};
+  const part=n=>list.length?(n/list.length).toLocaleString("fr-FR",{style:"percent",minimumFractionDigits:1,maximumFractionDigits:1}):"—";
+  const card=el("section",null,"box wide"),table=el("table",null,"bilan cat"),th=table.createTHead().insertRow();
+  
+  [[[cat,...[...sel.camp].map(v=>label("camp",v))].join(" ")],["Nombre"],["Taux","an"],["Tendance Traitement %"+(comparable?" ("+nomMois(actuel)+" vs "+nomMois(avant)+")":""),"tend"]].forEach(([x,c])=>th.append(el("th",x,c)));
+  const line=(tr,name,n,type)=>tr.append(el("td",name),el("td",nf(n)),el("td",part(n),"an"),el("td",tendance(type),"tend"));
+  
+  const tb=table.createTBody();top.forEach(x=>{const tr=tb.insertRow(),k=key(x.name);line(tr,x.name,x.n,k);const c=tr.cells[3];
+   if(c.textContent!="—"){const b=el("button",c.textContent,"voir");b.title="Voir les demandes comparées";c.replaceChildren(b);
+    b.onclick=()=>detail(x.name,[avant,actuel].map(m=>[m,duCat.filter(r=>r.mois==m&&key(r.type)==k)]))}});
+  line(table.createTFoot().insertRow(),"Total général",list.length);
+  table.tFoot.rows[0].cells[2].textContent=part(top.reduce((t,x)=>t+x.n,0));
+  const d=el("div",null,"scroll");d.append(table);
+  card.append(d);return card});
+ if(!parMois){
+  /* 4e tableau : répartition par campagne (colonne CAMPAGNES) */
+  const PRINC=["MVOLA","MOBILE","INTERNET"],groupe=r=>PRINC.find(n=>r.camp.includes(n))||r.camp;
+  const noms=[...PRINC,...[...new Set(shown.map(groupe))].filter(n=>!PRINC.includes(n)).sort((a,b)=>a.localeCompare(b,"fr"))];
+  const choisi=actuel&&sel.mois.size?nomMois(actuel):"total";
+  const card=el("section",null,"box wide"),table=el("table",null,"bilan cat camp"),th=table.createTHead().insertRow();
+  [["CAMPAGNES"],["Nombre "+choisi],["taux"+(choisi=="total"?"":" "+choisi)],...(choisi=="total"?[]:[["Nombre"+(comparable?" "+nomMois(avant):" mois précédent")],["taux"+(comparable?" "+nomMois(avant):" mois précédent")]]),["Tendance Traitement %"+(comparable?" ("+nomMois(actuel)+" vs "+nomMois(avant)+")":""),"tend"]].forEach(([x,c])=>th.append(el("th",x,c)));
+  const totAvant=base.filter(r=>r.mois==avant).length;
+  const ligne=(tr,nom,dans)=>{const n=shown.filter(dans).length,a=base.filter(r=>r.mois==actuel&&dans(r)),b=base.filter(r=>r.mois==avant&&dans(r));
+   const t=!comparable||(!a.length&&!b.length)?"—":(b.length?(a.length-b.length)/b.length:1).toLocaleString("fr-FR",{style:"percent",maximumFractionDigits:0});
+   const td=el("td",t,"tend");tr.append(el("td",nom),el("td",nf(n)),el("td",shown.length?(n/shown.length).toLocaleString("fr-FR",{style:"percent",minimumFractionDigits:1,maximumFractionDigits:1}):"—"),
+    ...(choisi=="total"?[]:[el("td",comparable?nf(b.length):"—"),el("td",comparable&&totAvant?(b.length/totAvant).toLocaleString("fr-FR",{style:"percent",minimumFractionDigits:1,maximumFractionDigits:1}):"—")]),td);
+   return [td,[[avant,b],[actuel,a]]]};
+  const tb=table.createTBody();noms.forEach(nom=>{const [td,groupes]=ligne(tb.insertRow(),nom,r=>groupe(r)==nom);
+   if(td.textContent!="—"){const b=el("button",td.textContent,"voir");b.title="Voir les demandes comparées";td.replaceChildren(b);b.onclick=()=>detail(nom,groupes)}});
+  ligne(table.createTFoot().insertRow(),"Total général",()=>true);
+  const d=el("div",null,"scroll");d.append(table);const titre=el("h2","COMPARAISON GLOBALE");titre.style.justifyContent="center";table.dataset.titre=titre.textContent;card.append(titre,d);cards.push(card)}
+ if(!parMois){const h=el("h2","ANALYSE TOP 5","wide");h.style.cssText="font-size:15px;text-align:center;margin:0;background:none";
+  cards[0].querySelector("table").dataset.titre=h.textContent;cards.unshift(h)}
+ const graphes=cards.map(c=>c.graphe).filter(Boolean),rang=el("div",null,"graphes wide");rang.append(...graphes);
+ $("tables").replaceChildren(...(graphes.length?[rang]:[]),...(cards.length?cards:[el("div","Aucune demande.","box")]))}
+function detail(type,groupes){
+ const d=$("detail"),corps=el("div");
+ for(const [m,list] of groupes){corps.append(el("h2",label("mois",m)+" : "+nf(list.length)+" demande(s)"));if(!list.length)continue;
+  const t=el("table"),th=t.createTHead().insertRow();["Référence","Début","MOIS (feuille)","Campagne","Sous-Catégorie"].forEach(x=>th.append(el("th",x)));
+  const tb=t.createTBody();list.forEach(r=>tb.insertRow().append(...[r.ref,r.date,r.moisF,r.camp,r.sub].map(v=>el("td",v))));corps.append(t)}
+ const f=el("button","Fermer");f.onclick=()=>d.close();d.replaceChildren(el("h2",type),f,corps);d.showModal()}
+function tableMois(cat,list,mois,unAn){
+ const types=new Map,tot={};
+ list.forEach(r=>{const k=key(r.type),t=types.get(k)||{name:norm(r.type),n:0,m:{}};t.n++;t.m[r.mois]=(t.m[r.mois]||0)+1;types.set(k,t);tot[r.mois]=(tot[r.mois]||0)+1});
+ const top=[...types.values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,"fr")).slice(0,5);
+ const card=el("section",null,"box wide"),table=el("table",null,"bilan"),th=table.createTHead().insertRow();
+ th.append(el("th",[cat,...[...sel.camp].map(v=>label("camp",v))].join(" ")),...mois.map(m=>el("th",unAn&&m!="Sans date"?MOIS[+m.slice(5)-1]:label("mois",m))),el("th","Total","an"));
+ const line=(tr,name,m,n)=>tr.append(el("td",name),...mois.map(k=>el("td",m[k]?nf(m[k]):"")),el("td",nf(n),"an"));
+ const tb=table.createTBody();top.forEach(x=>line(tb.insertRow(),x.name,x.m,x.n));
+ line(table.createTFoot().insertRow(),"Total général",tot,list.length);
+ const d=el("div",null,"scroll");d.append(table);card.append(d);
+ if(top.length){const ans=[...new Set(mois.filter(m=>m!="Sans date").map(m=>m.slice(0,4)))].join("-");
+  card.graphe=(camembert(["TOP"+top.length,cat.toLocaleUpperCase("fr"),...[...sel.camp].map(v=>label("camp",v)),ans].join(" "),top))}
+ return card}
+const COULEURS=["#f5f000","#002060","#a5a5a5","#ffc000","#5b9bd5"],OMBRES=["#8a8700","#00102f","#6b6b6b","#a87e00","#35678f"];
+const POLICE='"Franklin Gothic Medium","Libre Franklin","Segoe UI",Arial,sans-serif';
+const mesure=document.createElement("canvas").getContext("2d");
+function camembert(titre,parts){
+ const fig=el("figure",null,"box graphe"),cap=el("figcaption",titre),zone=el("div");cap.style.fontFamily=POLICE;fig.append(cap,zone);
+ let large=0;
+ new ResizeObserver(()=>{const W=Math.floor(zone.clientWidth);if(!W||W==large)return;large=W;
+  cap.style.fontSize=Math.max(12,Math.min(16,W/28))+"px";dessine(zone,W,titre,parts)}).observe(zone);
+ return fig}
+function couper(texte,max){const out=[];let l="";
+ for(const mot of texte.split(" ")){const t=l?l+" "+mot:mot;if(l&&mesure.measureText(t).width>max){out.push(l);l=mot}else l=t}
+ out.push(l);return out}
+function dessine(zone,W,titre,parts){
+ const svg=(t,a,txt)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e};
+ const total=parts.reduce((t,x)=>t+x.n,0),pc=x=>Math.round(x.n/total*100)+"%";
+ /* écran étroit : pas de place pour les étiquettes autour, elles passent en légende */
+ const etroit=W<300,fs=Math.max(9,Math.min(13,W/38)),lh=fs*1.2,bw=Math.min(210,Math.max(88,W*.27));
+ const rx=etroit?Math.min(150,W/2-6):Math.min(230,W/2-bw-10),ry=rx*.56,prof=rx*.24,cx=W/2;
+ mesure.font=fs+"px "+POLICE;
+ let a=0;const secteurs=parts.map((x,i)=>{const a0=a;a+=x.n/total*2*Math.PI;const m=(a0+a)/2;
+  return {x,i,a0,a1:a,m,droite:Math.sin(m)>=0,lignes:etroit?[]:couper(x.name+"; "+x.n+"; "+pc(x),bw-6)}});
+ secteurs.forEach(s=>s.h=s.lignes.length*lh+8);
+ const cotes=[true,false].map(d=>secteurs.filter(s=>s.droite==d));
+ const besoin=etroit?0:Math.max(...cotes.map(c=>c.reduce((t,s)=>t+s.h+10,0)));
+ const H=Math.ceil(Math.max(2*ry+prof+(etroit?20:70),besoin)),cy=(H-prof)/2;
+ const pt=(t,dy=0)=>[cx+rx*Math.sin(t),cy-ry*Math.cos(t)+dy];
+ /* répartition verticale des étiquettes sans chevauchement */
+ cotes.forEach(c=>{c.forEach(s=>s.y=pt(s.m)[1]+(pt(s.m)[1]-cy)*.25-s.h/2);c.sort((p,q)=>pt(p.m)[1]-pt(q.m)[1]);
+  let bas=2;c.forEach(s=>{s.y=Math.max(s.y,bas);bas=s.y+s.h+10});
+  let haut=H-2;[...c].reverse().forEach(s=>{s.y=Math.min(s.y,haut-s.h);haut=s.y-10})});
+ const g=svg("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":titre});
+ const id="ombre"+Math.random().toString(36).slice(2),defs=svg("defs",{}),grad=svg("linearGradient",{id});
+ [[0,"#000",.3],[.3,"#fff",.18],[.65,"#000",0],[1,"#000",.35]].forEach(([o,c,p])=>grad.append(svg("stop",{offset:o,"stop-color":c,"stop-opacity":p})));
+ defs.append(grad);g.append(defs,svg("ellipse",{cx,cy:cy+prof+6,rx:rx*.98,ry,fill:"#000",opacity:.08}));
+ const info=(e,s)=>{e.append(svg("title",{},s.x.name+" : "+s.x.n+" ; "+pc(s.x)));return e};
+ /* tranche visible (moitié avant) */
+ secteurs.forEach(s=>{const d=Math.max(s.a0,Math.PI/2),f=Math.min(s.a1,1.5*Math.PI);if(f<=d)return;
+  const chemin=`M${pt(d)}A${rx} ${ry} 0 0 1 ${pt(f)}L${pt(f,prof)}A${rx} ${ry} 0 0 0 ${pt(d,prof)}Z`;
+  g.append(info(svg("path",{d:chemin,fill:OMBRES[s.i]}),s),svg("path",{d:chemin,fill:`url(#${id})`,"pointer-events":"none"}))});
+ /* dessus */
+ secteurs.forEach(s=>g.append(info(parts.length==1?svg("ellipse",{cx,cy,rx,ry,fill:COULEURS[s.i]}):
+  svg("path",{d:`M${cx} ${cy}L${pt(s.a0)}A${rx} ${ry} 0 ${s.a1-s.a0>Math.PI?1:0} 1 ${pt(s.a1)}Z`,fill:COULEURS[s.i]}),s)));
+ g.append(svg("ellipse",{cx,cy,rx:rx-1,ry:ry-1,fill:"none",stroke:"#fff","stroke-opacity":.45,"stroke-width":2}));
+ if(!etroit)secteurs.forEach(s=>{
+  const bx=s.droite?Math.min(W-bw-1,cx+rx+14):Math.max(1,cx-rx-14-bw),ym=s.y+s.h/2,[px,py]=pt(s.m),lx=s.droite?bx:bx+bw;
+  g.append(svg("polyline",{points:`${px},${py} ${lx+(s.droite?-5:5)},${ym} ${lx},${ym}`,fill:"none",stroke:"#8c8c8c","stroke-width":1}),
+   svg("rect",{x:bx,y:s.y,width:bw,height:s.h,fill:"#fff",stroke:"#bfbfbf"}));
+  const t=svg("text",{"text-anchor":"middle","font-size":fs,"font-family":POLICE,fill:"#262626"});
+  s.lignes.forEach((l,j)=>t.append(svg("tspan",{x:bx+bw/2,y:s.y+4+fs+j*lh-1},l)));g.append(t)});
+ zone.replaceChildren(g);
+ if(etroit){const ul=el("ul");secteurs.forEach(s=>{const li=el("li"),c=el("i");c.style.background=COULEURS[s.i];
+  li.append(c,el("span",s.x.name),el("b",s.x.n+"; "+pc(s.x)));ul.append(li)});zone.append(ul)}}
+for(const n of [1,3])$("p"+n).onclick=()=>{page=n;sel=sels[n];for(const i of [1,3]){const b=$("p"+i);b.className=i==n?"on":"";i==n?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")}if(rows.length)render()};
+async function fetchSheet(){if(busy)return;busy=true;if(!rows.length)say("Chargement des données depuis Google Sheets…");
+ const heure=()=>new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+ try{const r=await fetch(URL_CSV,{cache:"no-store"});if(!r.ok)throw 0;const t=await r.text();
+  const avant=maj;maj="Synchronisé avec Google Sheets à "+heure();if(!load(t))maj=avant}
+ catch(e){say(rows.length?"Échec de la synchronisation à "+heure()+". Les données précédentes restent affichées.":"Connexion à Google Sheets impossible. Ouvrez ce fichier directement dans Chrome ou Edge, vérifiez la connexion internet, puis cliquez sur « Actualiser ».",true)}
+ finally{busy=false}}
+const XL="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js";
+const loadXL=()=>window.ExcelJS?Promise.resolve():new Promise((ok,ko)=>{const x=document.createElement("script");x.src=XL;x.onload=ok;x.onerror=()=>{x.remove();ko()};document.head.append(x)});
+async function download(){
+ const nom=page==3?"BILAN":"Rapport d'activité",tables=[...document.querySelectorAll("#tables table")];
+ try{await loadXL()}catch(e){return say("Téléchargement impossible : une connexion internet est nécessaire.",true)}
+ const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet(nom),fill=c=>({type:"pattern",pattern:"solid",fgColor:{argb:c}}),bord={style:"thin",color:{argb:"FF7B869C"}};
+ const filtres=[...document.querySelectorAll("#filters label")].map(l=>l.firstChild.textContent+" : "+l.querySelector("select").selectedOptions[0].text);
+ const sc=[...sel.subk].map(k=>[...document.querySelectorAll("#slist button")].find(b=>b.dataset.sub==k)?.textContent||k);
+ ws.addRow([nom]).font={bold:true,size:14};ws.addRow([filtres.join(" | ")+" | Sous-Catégorie : "+(sc.join(", ")||"Toutes")]);
+ for(const t of tables){ws.addRow([]);if(t.dataset.titre)ws.addRow([t.dataset.titre]).font={bold:true,size:12};
+  for(const tr of t.rows){const vals=[...tr.cells].map((c,i)=>{const v=c.textContent;if(!i||tr.parentNode.tagName=="THEAD")return v;if(v=="")return null;
+     const n=Number(v.replace(/[\s%]/g,"").replace(",","."));return isNaN(n)?v:v.includes("%")?n/100:n});
+   const row=ws.addRow(vals),fort=tr.parentNode.tagName!="TBODY";
+   [...tr.cells].forEach((c,i)=>{const tend=c.classList.contains("tend"),tete=tr.parentNode.tagName=="THEAD",x=row.getCell(i+1),an=c.classList.contains("an")||(!fort&&!tend&&!t.classList.contains("camp")&&c.textContent.includes("%"));
+    x.border={top:bord,left:bord,bottom:bord,right:bord};x.alignment={horizontal:i?"center":"left"};
+    if(c.textContent.includes("%")&&!tete)x.numFmt=tend?"0%":"0.0%";
+    if(tend&&!tete){}
+    else if(an){x.fill=fill("FFFFC000");x.font={bold:true,color:{argb:"FF002060"}}}
+    else if(fort){x.fill=fill("FF002060");x.font={bold:true,color:{argb:"FFFFC000"}}}})}}
+ ws.columns.forEach((c,i)=>c.width=i?14:55);if(page==1)ws.getColumn(4).width=44;
+ const a=document.createElement("a"),url=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+ a.href=url;a.download=(page==3?"BILAN":"Rapport_activite")+"_"+new Date().toLocaleDateString("fr-CA")+".xlsx";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+$("dl").onclick=download;
+new ResizeObserver(()=>document.documentElement.style.setProperty("--top",$("top").offsetHeight+"px")).observe($("top"));
+$("reload").onclick=fetchSheet;
+setInterval(fetchSheet,5*60*1000);
+fetchSheet();
+</script></body></html>
